@@ -872,7 +872,7 @@ function renderReminders(){
     var anyR = false;
     visits.forEach(function(v){
       if(v.day===yd){ anyR = true;
-        html += itemRow(v.patient_name, v.patient_phone, svc(v.service_id).n+' — '+dayLabel(yd), 'أهلاً '+v.patient_name+'، بنطمن عليك بعد زيارة امبارح في عيادة White & Bright ('+svc(v.service_id).n+'). لو حاسس بأي ألم أو عندك أي استفسار، كلمنا واتساب أو على '+CLINIC_PHONE+'.'); }
+        html += itemRow(v.patient_name, v.patient_phone, svc(v.service_id).n+' — '+dayLabel(yd), 'أهلاً '+v.patient_name+'، بنطمن عليك بعد زيارة امبارح في عيادة White & Bright ('+svc(v.service_id).n+'). لو حاسس بأي ألم أو عندك أي استفسار، كلمنا واتساب أو على '+CLINIC_PHONE+'. ولو تجربتك كانت كويسة، رأيك على Google هيفرق معانا جداً، والتقييم ليه 500 نقطة مكافأة تضاف لحساب نقاطك بعد ما تبعتلنا سكرين شوت التقييم: https://g.page/r/CRKCvMfiNLLBEBM/review'); }
     });
     if(!anyR) html += '<p class="mut">مفيش زيارات امبارح.</p>';
     $('remBody').innerHTML = html;
