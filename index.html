@@ -280,6 +280,7 @@
     <div id="adminMain" class="hidden">
       <div class="tabs" id="adminTabs">
         <button class="tab on" data-tab="today">📅 اليوم</button>
+        <button class="tab" data-tab="requests">📥 طلبات الحجز <span id="reqBadge"></span></button>
         <button class="tab" data-tab="patients">👥 المرضى</button>
         <button class="tab" data-tab="waiting">⏳ الانتظار</button>
         <button class="tab" data-tab="reports">📊 التقارير</button>
@@ -540,12 +541,69 @@ function switchTab(t){
   var bs = document.querySelectorAll('#adminTabs .tab');
   for(var i=0;i<bs.length;i++) bs[i].classList.toggle('on', bs[i].getAttribute('data-tab')===t);
   if(t==='today') renderToday();
+  else if(t==='requests') renderRequests();
   else if(t==='patients') renderPatients('');
   else if(t==='waiting') renderWaiting();
   else if(t==='reports') renderReports();
   else if(t==='broadcast') renderBroadcast();
   else if(t==='reminders') renderReminders();
   else if(t==='settings') renderSettings();
+}
+
+
+/* ---------- BOOKING REQUESTS ---------- */
+function updateReqBadge(n){
+  var b = $('reqBadge'); if(!b) return;
+  b.textContent = n>0 ? '('+n+')' : '';
+}
+function refreshReqBadge(){
+  if(!adminHash) return;
+  rpc('admin_all_data', {p_pwd_hash: adminHash}).then(function(d){
+    var bookings = (d && d.bookings) || [];
+    updateReqBadge(bookings.filter(function(x){ return x.status==='pending'; }).length);
+  }).catch(function(){});
+}
+function renderRequests(){
+  admLoad('<div class="card"><h3 style="margin-top:0">📥 طلبات الحجز اللي وصلت</h3>'
+    + '<p class="mut">كل طلبات الحجز من صفحة الحجز في مكان واحد. الطلبات الجديدة محتاجة تأكيد وتواصل واتساب مع المريض لتأكيد الساعة.</p>'
+    + '<div id="reqBody"><p><span class="spin"></span> جاري التحميل…</p></div></div>');
+  rpc('admin_all_data', {p_pwd_hash: adminHash}).then(function(d){
+    var bookings = ((d && d.bookings) || []).slice();
+    var t = todayStr();
+    bookings.sort(function(a,b){ return (a.day<b.day?-1:(a.day>b.day?1:((a.slot||'')<(b.slot||'')?-1:1))); });
+    var pending = bookings.filter(function(b){ return b.status==='pending'; });
+    var upcoming = bookings.filter(function(b){ return b.day>=t && (b.status==='pending' || b.status==='confirmed'); });
+    updateReqBadge(pending.length);
+    function reqItem(b){
+      var src = b.source==='admin' ? '<span class="badge b-completed">حجز داخلي</span>' : '<span class="badge b-pending">من صفحة الحجز</span>';
+      return '<div class="item"><span class="t">'+esc(b.patient_name)+'</span> — '+esc(svc(b.service_id).n)
+        + ' <span class="badge b-'+b.status+'">'+ST_LBL[b.status]+'</span> '+src
+        + '<br /><span class="mut">'+esc(dayLabel(b.day))+(b.slot?' • الترتيب الداخلي '+fmtSlot(b.slot):'')+' • موبايل: '+esc(b.patient_phone||'')+'</span>'
+        + '<div class="rowflex" style="margin-top:9px">'
+        + (b.status==='pending' ? '<button class="btn btn-pri btn-sm" data-req-act="confirm" data-id="'+b.id+'">تأكيد الحجز</button>' : '')
+        + (b.patient_phone ? '<a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="'+waLink(b.patient_phone, confirmMsg(b, b.day))+'">واتساب للمريض</a>' : '')
+        + '<button class="btn btn-ghost btn-sm" data-req-act="day" data-day="'+b.day+'">عرض اليوم</button>'
+        + (b.status==='pending' || b.status==='confirmed' ? '<button class="btn btn-bad btn-sm" data-req-act="cancel" data-id="'+b.id+'">إلغاء</button>' : '')
+        + '</div></div>';
+    }
+    var html = '<h4 style="margin-top:14px">طلبات جديدة محتاجة تأكيد ('+pending.length+')</h4>';
+    if(!pending.length) html += '<p class="mut">مفيش طلبات جديدة دلوقتي. أي حجز جديد من الصفحة هيظهر هنا على طول.</p>';
+    pending.forEach(function(b){ html += reqItem(b); });
+    html += '<h4 style="margin-top:20px">كل الحجوزات القادمة ('+upcoming.length+')</h4>';
+    if(!upcoming.length) html += '<p class="mut">مفيش حجوزات قادمة.</p>';
+    upcoming.forEach(function(b){ html += reqItem(b); });
+    $('reqBody').innerHTML = html;
+    var bs = document.querySelectorAll('#reqBody [data-req-act]');
+    for(var i=0;i<bs.length;i++) bs[i].addEventListener('click', function(){
+      var act = this.getAttribute('data-req-act');
+      if(act==='day'){ adminDay = this.getAttribute('data-day') || todayStr(); switchTab('today'); return; }
+      var aid = this.getAttribute('data-id');
+      var newSt = act==='confirm' ? 'confirmed' : 'cancelled';
+      rpc('admin_set_booking_status', {p_pwd_hash: adminHash, p_booking_id: aid, p_status: newSt})
+        .then(function(){ refreshDayCounts(); renderRequests(); })
+        .catch(function(){ alert2('حصلت مشكلة في الحفظ، جرب تاني.'); });
+    });
+  }).catch(function(){ admErr('تعذر تحميل طلبات الحجز'); });
 }
 
 /* ---------- TODAY ---------- */
@@ -600,7 +658,7 @@ function wireTodayActions(bookings){
     if(act==='visit'){ openVisitForm(appt); return; }
     var newSt = act==='confirm' ? 'confirmed' : (act==='cancel' ? 'cancelled' : 'no_show');
     rpc('admin_set_booking_status', {p_pwd_hash: adminHash, p_booking_id: aid, p_status: newSt})
-      .then(function(){ refreshDayCounts(); renderToday(); })
+      .then(function(){ refreshDayCounts(); refreshReqBadge(); renderToday(); })
       .catch(function(){ alert2('حصلت مشكلة في الحفظ، جرب تاني.'); });
   });
 }
@@ -931,7 +989,7 @@ $('btnGate').addEventListener('click', function(){
       adminHash = h;
       adminOK = true; hideErr($('gateErr'));
       $('gateCard').classList.add('hidden'); $('adminMain').classList.remove('hidden');
-      switchTab('today');
+      switchTab('today'); refreshReqBadge();
     });
   }).catch(function(){ btn.disabled = false; showErr($('gateErr'), 'تعذر الاتصال، جرب تاني.'); });
 });
