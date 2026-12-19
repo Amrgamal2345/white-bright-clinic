@@ -400,7 +400,7 @@ function renderDays(){
     if(fri) st = '<div class="st" style="color:var(--warn)">إجازة</div>';
     else if(typeof cnt === 'number'){
       if(cnt >= SETG.maxDay) st = '<div class="st full">اكتمل الحجز</div>';
-      else st = '<div class="st free">متاح — باقي '+(SETG.maxDay-cnt)+'</div>';
+      else st = '<div class="st free">متاح</div>';
     }
     return '<button class="day'+(selDay===ds?' sel':'')+'" data-day="'+ds+'" '+(fri?'disabled':'')+'>'
       + '<div class="dw">'+DAYS_AR[d.getDay()]+'</div><div class="dt">'+d.getDate()+' '+MON_AR[d.getMonth()]+'</div>'+st+'</button>';
