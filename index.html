@@ -373,7 +373,7 @@ function renderCats(){
     return '<button class="cat'+(c===selCat?' on':'')+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>';
   }).join('');
   var bs = document.querySelectorAll('#cats .cat');
-  for(var i=0;i<bs.length;i++) bs[i].addEventListener('click', function(){ selCat=this.getAttribute('data-cat'); renderCats(); renderServices(); });
+  for(var i=0;i<bs.length;i++) bs[i].addEventListener('click', function(){ selCat=this.getAttribute('data-cat'); SERVICES.push({id:'s12',n:'عرض الـ50%',price:null,dur:60,cat:'عام',img:SERVICES[0].img});renderCats(); renderServices(); });
 }
 function renderServices(){
   $('svcGrid').innerHTML = SERVICES.filter(function(s){ return selCat==='الكل' || s.cat===selCat; }).map(function(s){
@@ -997,7 +997,7 @@ $('gatePwd').addEventListener('keydown', function(e){ if(e.key==='Enter') $('btn
 var tabBtns = document.querySelectorAll('#adminTabs .tab');
 for(var ti=0; ti<tabBtns.length; ti++) tabBtns[ti].addEventListener('click', function(){ switchTab(this.getAttribute('data-tab')); });
 
-renderCats();
+SERVICES.push({id:'s12',n:'عرض الـ50%',price:null,dur:60,cat:'عام',img:SERVICES[0].img});renderCats();
 renderServices();
 renderDays();
 /* load PUBLIC config only (loyalty rules, no credentials) + day counts; on failure show the WhatsApp/phone fallback */
